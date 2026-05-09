@@ -3,7 +3,7 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/client";
-import { Dumbbell, Mail, Lock, Loader2, Users, Activity, TrendingUp } from "lucide-react";
+import { Mail, Lock, Loader2 } from "lucide-react";
 
 export default function LoginPage() {
   const router = useRouter();
@@ -42,9 +42,9 @@ export default function LoginPage() {
         {/* Logo */}
         <div className="flex items-center gap-3 relative z-10">
           <div className="w-10 h-10 rounded-xl accent-btn flex items-center justify-center">
-            <Dumbbell size={20} />
+            <span style={{ fontSize: "1.2rem" }}>🎾</span>
           </div>
-          <span className="font-bold text-xl accent-text">TrainerPro</span>
+          <span className="font-bold text-xl accent-text">Antonio Padellista</span>
         </div>
 
         {/* Center content */}
@@ -60,15 +60,15 @@ export default function LoginPage() {
           {/* Mini stat cards */}
           <div className="space-y-3">
             {[
-              { icon: Users, label: "Clienti gestiti", value: "Tutti in un posto", color: "var(--accent)" },
-              { icon: Activity, label: "Fasi & Allenamento", value: "Bulk · Cut · Maintenance", color: "#818cf8" },
-              { icon: TrendingUp, label: "Progressi tracciati", value: "Misurazioni & Grafici", color: "#34d399" },
-            ].map(({ icon: Icon, label, value, color }) => (
+              { icon: "👥", label: "Clienti", value: "Gestisci tutti i tuoi allievi", color: "#C9E000" },
+              { icon: "📅", label: "Calendario", value: "Lezioni e appuntamenti", color: "#DBEF3A" },
+              { icon: "📣", label: "Messaggi", value: "Reminder abbonamenti", color: "#9BAB00" },
+            ].map(({ icon, label, value, color }) => (
               <div key={label} className="flex items-center gap-3 p-3 rounded-xl"
-                style={{ background: "rgba(255,255,255,0.04)", border: "1px solid rgba(255,107,43,0.08)" }}>
-                <div className="w-9 h-9 rounded-lg flex items-center justify-center flex-shrink-0"
+                style={{ background: "rgba(255,255,255,0.04)", border: "1px solid rgba(201,224,0,0.08)" }}>
+                <div className="w-9 h-9 rounded-lg flex items-center justify-center flex-shrink-0 text-lg"
                   style={{ background: `${color}18` }}>
-                  <Icon size={16} style={{ color }} />
+                  {icon}
                 </div>
                 <div>
                   <p className="text-xs font-semibold" style={{ color: "var(--ivory)" }}>{label}</p>
@@ -94,14 +94,14 @@ export default function LoginPage() {
           {/* Mobile logo */}
           <div className="flex flex-col items-center mb-8 lg:hidden">
             <div className="w-14 h-14 rounded-2xl accent-btn flex items-center justify-center mb-3">
-              <Dumbbell size={28} />
+              <span style={{ fontSize: "1.6rem" }}>🎾</span>
             </div>
-            <h1 className="text-2xl font-bold accent-text">TrainerPro</h1>
+            <h1 className="text-2xl font-bold accent-text">Antonio Padellista</h1>
           </div>
 
           <div className="mb-8">
             <h2 className="text-2xl font-bold mb-1" style={{ color: "var(--ivory)" }}>Bentornato</h2>
-            <p className="text-sm" style={{ color: "rgba(245,240,232,0.45)" }}>Accedi al tuo account TrainerPro</p>
+            <p className="text-sm" style={{ color: "rgba(245,240,232,0.45)" }}>Accedi al tuo account Antonio Padellista</p>
           </div>
 
           <div className="glass-dark rounded-2xl p-8">

@@ -1,10 +1,10 @@
 @import "tailwindcss";
 
 :root {
-  --accent:       #E53232;
-  --accent-light: #FF5C3A;
-  --accent-dark:  #AA1515;
-  --accent-glow:  rgba(229,50,50,0.18);
+  --accent:       #C9E000;
+  --accent-light: #DBEF3A;
+  --accent-dark:  #9BAB00;
+  --accent-glow:  rgba(201,224,0,0.18);
   --black:        #080608;
   --charcoal:     #130E0E;
   --graphite:     #1F1717;

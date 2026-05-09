@@ -5,20 +5,14 @@ import { usePathname, useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 import { useAppStore } from "@/lib/store";
 import {
-  Dumbbell, LayoutDashboard, Users, Activity, UtensilsCrossed,
-  TrendingUp, Calculator, FileDown, LogOut, Menu, X, ClipboardList, MessageSquare,
+  LayoutDashboard, Users, CalendarDays, MessageSquare, LogOut, Menu, X,
 } from "lucide-react";
 
 const navItems = [
-  { href: "/dashboard",                    icon: LayoutDashboard, label: "Dashboard" },
-  { href: "/dashboard/clienti",            icon: Users,           label: "Clienti" },
-  { href: "/dashboard/intake",             icon: ClipboardList,   label: "Form Intake" },
-  { href: "/dashboard/fasi",               icon: Activity,        label: "Fasi & Piani" },
-  { href: "/dashboard/diete",              icon: UtensilsCrossed, label: "Diete" },
-  { href: "/dashboard/misurazioni",        icon: TrendingUp,      label: "Misurazioni" },
-  { href: "/dashboard/preventivi",         icon: Calculator,      label: "Preventivi" },
-  { href: "/dashboard/export",             icon: FileDown,        label: "Esporta PDF" },
-  { href: "/dashboard/talk-with-ralph",    icon: MessageSquare,   label: "Talk with Ralph" },
+  { href: "/dashboard",              icon: LayoutDashboard, label: "Dashboard" },
+  { href: "/dashboard/clienti",     icon: Users,            label: "Clienti" },
+  { href: "/dashboard/calendario",  icon: CalendarDays,     label: "Calendario" },
+  { href: "/dashboard/messaggi",    icon: MessageSquare,    label: "Messaggi" },
 ];
 
 export default function AppNav() {
@@ -40,9 +34,9 @@ export default function AppNav() {
       {/* Logo */}
       <div className="px-5 py-5 flex items-center gap-3">
         <div className="w-9 h-9 rounded-xl accent-btn flex items-center justify-center flex-shrink-0">
-          <Dumbbell size={18} />
+          <span style={{ fontSize:"1.1rem" }}>🎾</span>
         </div>
-        <span className="font-bold text-lg accent-text">TrainerPro</span>
+        <span className="font-bold text-lg accent-text">Antonio Padellista</span>
       </div>
 
       {/* Nav items */}
@@ -91,8 +85,8 @@ export default function AppNav() {
       {/* Mobile top bar */}
       <div className="lg:hidden fixed top-0 left-0 right-0 z-50 flex items-center justify-between px-4 h-14 glass-dark">
         <div className="flex items-center gap-2">
-          <Dumbbell size={20} style={{ color: "var(--accent)" }} />
-          <span className="font-bold accent-text">TrainerPro</span>
+          <span style={{ fontSize:"1.2rem" }}>🎾</span>
+          <span className="font-bold accent-text">Antonio Padellista</span>
         </div>
         <button onClick={() => setOpen(!open)} className="p-2 rounded-xl" style={{ background: "rgba(255,255,255,0.06)" }}>
           {open ? <X size={18} /> : <Menu size={18} />}

@@ -1,387 +1,171 @@
-"use client";
-import { useState, useEffect, Suspense } from "react";
+﻿"use client";
+import { useState, Suspense } from "react";
 import Link from "next/link";
-import { useRouter, useSearchParams } from "next/navigation";
+import { useRouter } from "next/navigation";
 import { useAppStore } from "@/lib/store";
 import { dbClients } from "@/lib/db";
-import {
-  Users, Plus, Search, ChevronRight,
-  Mail, Phone, Activity, Loader2, X, AlertCircle, Trash2, TrendingDown
-} from "lucide-react";
-import type { Client } from "@/lib/store";
+import { Users, Plus, Search, ChevronRight, Trash2, X, Loader2, AlertCircle } from "lucide-react";
 
-type Status = "tutti" | "attivo" | "in_pausa" | "inattivo";
-type Goal = "tutti" | "dimagrimento" | "massa" | "tonificazione" | "performance";
+type Livello = "principiante" | "intermedio" | "avanzato" | "agonista";
+type Abbonamento = "attivo" | "scaduto" | "nessuno";
+const livelloColor: Record<Livello,string> = { principiante:"#9BAB00", intermedio:"#C9E000", avanzato:"#DBEF3A", agonista:"#FFF176" };
+const abbColor: Record<Abbonamento,string> = { attivo:"#22c55e", scaduto:"#f59e0b", nessuno:"#6b7280" };
+const abbLabel: Record<Abbonamento,string> = { attivo:"Abbonato", scaduto:"Scaduto", nessuno:"Nessuno" };
 
-const goalLabel: Record<string, string> = {
-  dimagrimento: "Dimagrimento",
-  massa: "Massa",
-  tonificazione: "Tonificazione",
-  performance: "Performance",
-};
-const goalColor: Record<string, string> = {
-  dimagrimento: "#38bdf8",
-  massa: "#a78bfa",
-  tonificazione: "#34d399",
-  performance: "#fb923c",
-};
-const statusLabel: Record<string, string> = {
-  attivo: "Attivo",
-  in_pausa: "In pausa",
-  inattivo: "Inattivo",
-};
-const statusColor: Record<string, string> = {
-  attivo: "#22c55e",
-  in_pausa: "#f59e0b",
-  inattivo: "#6b7280",
-};
+interface FormData { name:string; email:string; phone:string; livello:Livello; abbonamento:Abbonamento; partiteMese:string; lezioniMese:string; note:string; }
+const emptyForm = (): FormData => ({ name:"", email:"", phone:"", livello:"principiante", abbonamento:"nessuno", partiteMese:"0", lezioniMese:"0", note:"" });
 
-const levelLabel: Record<string, string> = {
-  principiante: "Principiante",
-  intermedio: "Intermedio",
-  avanzato: "Avanzato",
-};
-
-function getLastLogDate(client: Client): Date | null {
-  const allLogs = client.workoutPlans.flatMap(p => p.logs ?? []);
-  if (!allLogs.length) return null;
-  return new Date(Math.max(...allLogs.map(l => new Date(l.loggedAt).getTime())));
-}
-
-function getRiskDays(client: Client): number | null {
-  if (client.status !== "attivo") return null;
-  const last = getLastLogDate(client);
-  const ref = last ?? (client.startDate ? new Date(client.startDate) : null);
-  if (!ref) return null;
-  const days = Math.floor((Date.now() - ref.getTime()) / 86400000);
-  return days >= 7 ? days : null;
-}
-
-interface ClientFormData {
-  name: string;
-  email: string;
-  phone: string;
-  goal: string;
-  level: string;
-  status: string;
-  monthlyFee: string;
-  birthDate: string;
-}
-
-const emptyForm: ClientFormData = {
-  name: "", email: "", phone: "", goal: "massa", level: "principiante",
-  status: "attivo", monthlyFee: "", birthDate: "",
-};
-
-function ClientiPageInner() {
+function ClientiInner() {
   const router = useRouter();
-  const searchParams = useSearchParams();
-  const user = useAppStore((s) => s.user);
-  const clients = useAppStore((s) => s.clients);
-  const addClient = useAppStore((s) => s.addClient);
-  const removeClient = useAppStore((s) => s.removeClient);
-
+  const user = useAppStore(s => s.user);
+  const clients = useAppStore(s => s.clients);
+  const addClient = useAppStore(s => s.addClient);
+  const removeClient = useAppStore(s => s.removeClient);
   const [search, setSearch] = useState("");
-  const [filterStatus, setFilterStatus] = useState<Status>("tutti");
-  const [filterGoal, setFilterGoal] = useState<Goal>("tutti");
   const [showModal, setShowModal] = useState(false);
-
-  // Auto-open modal when navigating with ?new=1 (e.g. from dashboard quick actions)
-  useEffect(() => {
-    if (searchParams.get("new") === "1") {
-      openModal();
-      router.replace("/dashboard/clienti");
-    }
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
-  const [form, setForm] = useState<ClientFormData>(emptyForm);
+  const [form, setForm] = useState<FormData>(emptyForm());
   const [saving, setSaving] = useState(false);
-  const [saveError, setSaveError] = useState("");
+  const [error, setError] = useState("");
 
-  const filtered = clients.filter((c) => {
-    const matchSearch = c.name.toLowerCase().includes(search.toLowerCase()) ||
-      c.email?.toLowerCase().includes(search.toLowerCase());
-    const matchStatus = filterStatus === "tutti" || c.status === filterStatus;
-    const matchGoal = filterGoal === "tutti" || c.goal === filterGoal;
-    return matchSearch && matchStatus && matchGoal;
-  });
-
-  function openModal() {
-    setForm(emptyForm);
-    setShowModal(true);
-  }
+  const filtered = clients.filter(c => c.name.toLowerCase().includes(search.toLowerCase()) || (c.email ?? "").toLowerCase().includes(search.toLowerCase()));
 
   async function handleSave() {
     if (!form.name.trim() || !user) return;
-    setSaving(true);
-    setSaveError("");
-
+    setSaving(true); setError("");
     const payload = {
-      userId:     user.id,
-      name:       form.name.trim(),
-      email:      form.email.trim(),
-      phone:      form.phone.trim(),
-      goal:       (form.goal || undefined) as "dimagrimento" | "massa" | "tonificazione" | "performance" | undefined,
-      level:      form.level as "principiante" | "intermedio" | "avanzato",
-      status:     form.status as "attivo" | "inattivo" | "in_pausa",
-      monthlyFee: form.monthlyFee ? parseFloat(form.monthlyFee) : undefined,
-      birthDate:  form.birthDate || undefined,
-      startDate:  new Date().toISOString().split("T")[0],
+      userId: user.id, name: form.name.trim(), email: form.email.trim(),
+      phone: form.phone.trim(), status: "attivo" as const,
+      goal: form.abbonamento, level: form.livello as "principiante" | "intermedio" | "avanzato",
+      monthlyFee: parseFloat(form.lezioniMese) || undefined,
+      startDate: new Date().toISOString().split("T")[0],
     };
-
-    const newClient = addClient(payload);
-    try {
-      await dbClients.create({ ...newClient });
-      setSaving(false);
-      setShowModal(false);
-      router.push(`/dashboard/clienti/${newClient.id}`);
-    } catch (err) {
-      removeClient(newClient.id);
-      setSaveError(err instanceof Error ? err.message : "Errore nel salvataggio. Riprova.");
-      setSaving(false);
-    }
-  }
-
-  async function handleDelete(id: string, name: string, e: React.MouseEvent) {
-    e.preventDefault();
-    e.stopPropagation();
-    if (!confirm(`Eliminare "${name}"? Questa azione è irreversibile.`)) return;
-    removeClient(id);
-    try { await dbClients.remove(id); } catch {}
+    const nc = addClient(payload);
+    try { await dbClients.create({ ...nc }); setShowModal(false); setForm(emptyForm()); router.push("/dashboard/clienti/"+nc.id); }
+    catch (e) { removeClient(nc.id); setError(e instanceof Error ? e.message : "Errore"); }
+    finally { setSaving(false); }
   }
 
   return (
     <div className="p-4 pt-20 lg:pt-8 lg:p-8 fade-in">
-      {/* Header */}
       <div className="flex items-center justify-between mb-6">
         <div>
-          <h1 className="text-2xl font-bold" style={{ color: "var(--ivory)" }}>Clienti</h1>
-          <p className="text-sm mt-0.5" style={{ color: "rgba(245,240,232,0.45)" }}>
-            {clients.length} {clients.length === 1 ? "cliente" : "clienti"} totali
-          </p>
+          <h1 className="text-2xl font-bold" style={{ color:"var(--ivory)" }}>Clienti</h1>
+          <p className="text-sm mt-0.5" style={{ color:"rgba(245,240,232,0.4)" }}>{clients.length} allievi totali</p>
         </div>
-        <button onClick={openModal} className="accent-btn flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm">
-          <Plus size={16} /> Nuovo cliente
+        <button onClick={() => setShowModal(true)} className="accent-btn flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm">
+          <Plus size={16} /> Nuovo allievo
         </button>
       </div>
 
-      {/* Filters */}
-      <div className="flex flex-col sm:flex-row gap-3 mb-6">
-        <div className="relative flex-1">
-          <Search size={15} className="absolute left-3 top-1/2 -translate-y-1/2" style={{ color: "rgba(245,240,232,0.35)" }} />
-          <input value={search} onChange={(e) => setSearch(e.target.value)}
-            placeholder="Cerca per nome o email…"
-            className="w-full pl-9 pr-4 py-2.5 rounded-xl text-sm outline-none"
-            style={{ background: "rgba(255,255,255,0.05)", border: "1px solid rgba(255,107,43,0.15)", color: "var(--ivory)" }} />
-        </div>
-        <select value={filterStatus} onChange={(e) => setFilterStatus(e.target.value as Status)}
-          className="px-3 py-2.5 rounded-xl text-sm outline-none"
-          style={{ background: "rgba(255,255,255,0.05)", border: "1px solid rgba(255,107,43,0.15)", color: "var(--ivory)" }}>
-          <option value="tutti">Tutti gli stati</option>
-          <option value="attivo">Attivi</option>
-          <option value="in_pausa">In pausa</option>
-          <option value="inattivo">Inattivi</option>
-        </select>
-        <select value={filterGoal} onChange={(e) => setFilterGoal(e.target.value as Goal)}
-          className="px-3 py-2.5 rounded-xl text-sm outline-none"
-          style={{ background: "rgba(255,255,255,0.05)", border: "1px solid rgba(255,107,43,0.15)", color: "var(--ivory)" }}>
-          <option value="tutti">Tutti gli obiettivi</option>
-          <option value="massa">Massa</option>
-          <option value="dimagrimento">Dimagrimento</option>
-          <option value="tonificazione">Tonificazione</option>
-          <option value="performance">Performance</option>
-        </select>
+      <div className="relative mb-6">
+        <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2" style={{ color:"rgba(245,240,232,0.35)" }} />
+        <input value={search} onChange={e => setSearch(e.target.value)} placeholder="Cerca per nome o email..."
+          className="w-full pl-9 pr-4 py-2.5 rounded-xl text-sm outline-none"
+          style={{ background:"rgba(255,255,255,0.05)", border:"1px solid rgba(201,224,0,0.15)", color:"var(--ivory)" }} />
       </div>
 
-      {/* Empty state */}
-      {filtered.length === 0 && (
+      {filtered.length===0 && (
         <div className="text-center py-20 card-luxury rounded-2xl">
-          <Users size={48} className="mx-auto mb-4" style={{ color: "rgba(255,107,43,0.25)" }} />
-          <p className="font-semibold mb-1" style={{ color: "var(--ivory)" }}>
-            {clients.length === 0 ? "Nessun cliente ancora" : "Nessun risultato"}
-          </p>
-          <p className="text-sm mb-5" style={{ color: "rgba(245,240,232,0.4)" }}>
-            {clients.length === 0 ? "Aggiungi il tuo primo cliente per iniziare" : "Prova a modificare i filtri"}
-          </p>
-          {clients.length === 0 && (
-            <button onClick={openModal} className="accent-btn px-5 py-2.5 rounded-xl text-sm inline-flex items-center gap-2">
-              <Plus size={15} /> Aggiungi cliente
-            </button>
-          )}
+          <Users size={48} className="mx-auto mb-4" style={{ color:"rgba(201,224,0,0.25)" }} />
+          <p className="font-semibold mb-1" style={{ color:"var(--ivory)" }}>{clients.length===0 ? "Nessun allievo ancora" : "Nessun risultato"}</p>
+          {clients.length===0 && <button onClick={() => setShowModal(true)} className="accent-btn px-5 py-2.5 rounded-xl text-sm mt-4 inline-flex items-center gap-2"><Plus size={14}/>Aggiungi allievo</button>}
         </div>
       )}
 
-      {/* Client grid */}
       <div className="grid sm:grid-cols-2 xl:grid-cols-3 gap-4">
-        {filtered.map((client) => {
-          const riskDays = getRiskDays(client);
+        {filtered.map(client => {
+          const livello = (client.goal ?? "principiante") as Livello;
+          const abb = (client.level ?? "nessuno") as Abbonamento;
           return (
-          <Link key={client.id} href={`/dashboard/clienti/${client.id}`}
-            className="card-luxury rounded-2xl p-5 transition-all group block"
-            style={{ borderColor: riskDays ? "rgba(239,68,68,0.25)" : undefined }}>
-            {/* A rischio banner */}
-            {riskDays && (
-              <div className="flex items-center gap-2 -mx-5 -mt-5 mb-4 px-4 py-2 rounded-t-2xl"
-                style={{ background: "rgba(239,68,68,0.1)", borderBottom: "1px solid rgba(239,68,68,0.2)" }}>
-                <span className="relative flex h-2 w-2 flex-shrink-0">
-                  <span className="animate-ping absolute inline-flex h-full w-full rounded-full opacity-75" style={{ background: "#f87171" }} />
-                  <span className="relative inline-flex rounded-full h-2 w-2" style={{ background: "#ef4444" }} />
-                </span>
-                <TrendingDown size={11} style={{ color: "#f87171" }} />
-                <span className="text-xs font-bold" style={{ color: "#f87171" }}>
-                  Nessun log da {riskDays} giorni — a rischio
-                </span>
-              </div>
-            )}
-            <div className="flex items-start justify-between mb-4">
-              <div className="flex items-center gap-3">
-                <div className="w-11 h-11 rounded-xl accent-btn flex items-center justify-center text-base font-bold flex-shrink-0">
-                  {client.name.charAt(0).toUpperCase()}
-                </div>
-                <div>
-                  <p className="font-semibold" style={{ color: "var(--ivory)" }}>{client.name}</p>
-                  <div className="flex items-center gap-1.5 mt-0.5">
-                    <div className="w-1.5 h-1.5 rounded-full" style={{ background: statusColor[client.status] }} />
-                    <span className="text-xs" style={{ color: "rgba(245,240,232,0.5)" }}>{statusLabel[client.status]}</span>
+            <Link key={client.id} href={"/dashboard/clienti/"+client.id}
+              className="card-luxury rounded-2xl p-5 hover:border-[rgba(201,224,0,0.3)] transition-all group block">
+              <div className="flex items-start justify-between mb-4">
+                <div className="flex items-center gap-3">
+                  <div className="w-11 h-11 rounded-xl flex items-center justify-center text-base font-black flex-shrink-0" style={{ background:"rgba(201,224,0,0.15)", color:"#C9E000" }}>
+                    {client.name.charAt(0).toUpperCase()}
+                  </div>
+                  <div>
+                    <p className="font-semibold" style={{ color:"var(--ivory)" }}>{client.name}</p>
+                    <div className="flex items-center gap-1.5 mt-0.5">
+                      <div className="w-1.5 h-1.5 rounded-full" style={{ background:abbColor[abb] }} />
+                      <span className="text-xs" style={{ color:"rgba(245,240,232,0.5)" }}>{abbLabel[abb]}</span>
+                    </div>
                   </div>
                 </div>
-              </div>
-              <div className="flex items-center gap-1">
-                <button
-                  onClick={(e) => handleDelete(client.id, client.name, e)}
-                  className="p-1.5 rounded-lg opacity-0 group-hover:opacity-100 hover:bg-red-500/15 transition-all"
-                  title="Elimina cliente">
-                  <Trash2 size={14} style={{ color: "rgba(239,68,68,0.7)" }} />
-                </button>
-                <ChevronRight size={16} className="opacity-0 group-hover:opacity-100 transition-all mt-0.5" style={{ color: "var(--accent-light)" }} />
-              </div>
-            </div>
-
-            <div className="space-y-2 mb-4">
-              {client.email && (
-                <div className="flex items-center gap-2 text-xs" style={{ color: "rgba(245,240,232,0.5)" }}>
-                  <Mail size={12} /> <span className="truncate">{client.email}</span>
+                <div className="flex items-center gap-1">
+                  <button onClick={e => { e.preventDefault(); if(confirm("Elimina "+client.name+"?")){ removeClient(client.id); dbClients.remove(client.id).catch(()=>{}); } }}
+                    className="p-1.5 rounded-lg opacity-0 group-hover:opacity-100 hover:bg-red-500/15 transition-all">
+                    <Trash2 size={14} style={{ color:"rgba(239,68,68,0.7)" }} />
+                  </button>
+                  <ChevronRight size={16} className="opacity-0 group-hover:opacity-100" style={{ color:"var(--accent-light)" }} />
                 </div>
-              )}
-              {client.phone && (
-                <div className="flex items-center gap-2 text-xs" style={{ color: "rgba(245,240,232,0.5)" }}>
-                  <Phone size={12} /> {client.phone}
-                </div>
-              )}
-            </div>
-
-            <div className="flex items-center justify-between">
-              {client.goal ? (
-                <span className="text-xs px-2.5 py-1 rounded-full font-medium"
-                  style={{ background: `${goalColor[client.goal]}18`, color: goalColor[client.goal] }}>
-                  {goalLabel[client.goal]}
+              </div>
+              <div className="flex items-center justify-between">
+                <span className="text-xs px-2.5 py-1 rounded-full font-medium capitalize"
+                  style={{ background:`${livelloColor[livello]}18`, color:livelloColor[livello] }}>
+                  {livello}
                 </span>
-              ) : <span />}
-              <div className="flex items-center gap-3 text-xs" style={{ color: "rgba(245,240,232,0.35)" }}>
-                <span className="flex items-center gap-1"><Activity size={11} /> {client.phases.length} fasi</span>
-                {client.monthlyFee && <span style={{ color: "var(--accent-light)" }}>€{client.monthlyFee}/m</span>}
+                <div className="text-xs" style={{ color:"rgba(245,240,232,0.35)" }}>
+                  {client.monthlyFee ? `${client.monthlyFee} lez./mese` : ""}
+                </div>
               </div>
-            </div>
-          </Link>
+            </Link>
           );
         })}
       </div>
 
-      {/* Add client modal */}
       {showModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4" onClick={() => setShowModal(false)}>
-          <div className="absolute inset-0" style={{ background: "rgba(0,0,0,0.75)" }} />
-          <div className="relative w-full max-w-lg glass-dark rounded-2xl p-6 fade-in max-h-[90vh] overflow-y-auto"
-            onClick={(e) => e.stopPropagation()}>
+          <div className="absolute inset-0" style={{ background:"rgba(0,0,0,0.75)" }} />
+          <div className="relative w-full max-w-lg glass-dark rounded-2xl p-6 fade-in max-h-[90vh] overflow-y-auto" onClick={e => e.stopPropagation()}>
             <div className="flex items-center justify-between mb-5">
-              <h2 className="text-lg font-bold" style={{ color: "var(--ivory)" }}>Nuovo cliente</h2>
-              <button onClick={() => { setShowModal(false); setSaveError(""); }} className="p-1.5 rounded-lg hover:bg-white/5">
-                <X size={16} style={{ color: "rgba(245,240,232,0.5)" }} />
-              </button>
+              <h2 className="text-lg font-black" style={{ color:"var(--ivory)" }}>Nuovo allievo</h2>
+              <button onClick={() => setShowModal(false)} className="p-1.5 rounded-lg hover:bg-white/5"><X size={16} style={{ color:"rgba(245,240,232,0.5)" }} /></button>
             </div>
-            {saveError && (
-              <div className="mb-4 p-3 rounded-xl flex items-center gap-2 text-xs"
-                style={{ background: "rgba(239,68,68,0.08)", border: "1px solid rgba(239,68,68,0.25)", color: "#f87171" }}>
-                <AlertCircle size={13} /> {saveError}
-              </div>
-            )}
-
+            {error && <div className="mb-4 p-3 rounded-xl flex items-center gap-2 text-xs" style={{ background:"rgba(239,68,68,0.08)", border:"1px solid rgba(239,68,68,0.25)", color:"#f87171" }}><AlertCircle size={13}/> {error}</div>}
             <div className="space-y-4">
+              {[{k:"name",l:"Nome completo *",p:"Mario Rossi",t:"text"},{k:"email",l:"Email",p:"email@esempio.com",t:"email"},{k:"phone",l:"Telefono",p:"+39 333...",t:"text"}].map(({k,l,p,t}) => (
+                <div key={k}>
+                  <label className="block text-xs font-medium mb-1.5" style={{ color:"rgba(245,240,232,0.6)" }}>{l}</label>
+                  <input type={t} value={(form as unknown as Record<string,string>)[k]} onChange={e => setForm(f => ({...f,[k]:e.target.value}))}
+                    placeholder={p} className="w-full px-3 py-2.5 rounded-xl text-sm outline-none"
+                    style={{ background:"rgba(255,255,255,0.05)", border:"1px solid rgba(201,224,0,0.2)", color:"var(--ivory)" }} />
+                </div>
+              ))}
               <div className="grid grid-cols-2 gap-3">
-                <div className="col-span-2">
-                  <label className="block text-xs font-medium mb-1.5" style={{ color: "rgba(245,240,232,0.6)" }}>Nome completo *</label>
-                  <input value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })}
-                    placeholder="Mario Rossi" className="w-full px-3 py-2.5 rounded-xl text-sm outline-none"
-                    style={{ background: "rgba(255,255,255,0.05)", border: "1px solid rgba(255,107,43,0.2)", color: "var(--ivory)" }} />
-                </div>
                 <div>
-                  <label className="block text-xs font-medium mb-1.5" style={{ color: "rgba(245,240,232,0.6)" }}>Email</label>
-                  <input type="email" value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })}
-                    placeholder="email@esempio.com" className="w-full px-3 py-2.5 rounded-xl text-sm outline-none"
-                    style={{ background: "rgba(255,255,255,0.05)", border: "1px solid rgba(255,107,43,0.2)", color: "var(--ivory)" }} />
-                </div>
-                <div>
-                  <label className="block text-xs font-medium mb-1.5" style={{ color: "rgba(245,240,232,0.6)" }}>Telefono</label>
-                  <input value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })}
-                    placeholder="+39 333 123 4567" className="w-full px-3 py-2.5 rounded-xl text-sm outline-none"
-                    style={{ background: "rgba(255,255,255,0.05)", border: "1px solid rgba(255,107,43,0.2)", color: "var(--ivory)" }} />
-                </div>
-                <div>
-                  <label className="block text-xs font-medium mb-1.5" style={{ color: "rgba(245,240,232,0.6)" }}>Data di nascita</label>
-                  <input type="date" value={form.birthDate} onChange={(e) => setForm({ ...form, birthDate: e.target.value })}
-                    className="w-full px-3 py-2.5 rounded-xl text-sm outline-none"
-                    style={{ background: "rgba(255,255,255,0.05)", border: "1px solid rgba(255,107,43,0.2)", color: "var(--ivory)" }} />
-                </div>
-                <div>
-                  <label className="block text-xs font-medium mb-1.5" style={{ color: "rgba(245,240,232,0.6)" }}>Quota mensile (€)</label>
-                  <input type="number" value={form.monthlyFee} onChange={(e) => setForm({ ...form, monthlyFee: e.target.value })}
-                    placeholder="150" className="w-full px-3 py-2.5 rounded-xl text-sm outline-none"
-                    style={{ background: "rgba(255,255,255,0.05)", border: "1px solid rgba(255,107,43,0.2)", color: "var(--ivory)" }} />
-                </div>
-                <div>
-                  <label className="block text-xs font-medium mb-1.5" style={{ color: "rgba(245,240,232,0.6)" }}>Obiettivo</label>
-                  <select value={form.goal} onChange={(e) => setForm({ ...form, goal: e.target.value })}
-                    className="w-full px-3 py-2.5 rounded-xl text-sm outline-none"
-                    style={{ background: "rgba(26,26,26,1)", border: "1px solid rgba(255,107,43,0.2)", color: "var(--ivory)" }}>
-                    <option value="massa">Massa muscolare</option>
-                    <option value="dimagrimento">Dimagrimento</option>
-                    <option value="tonificazione">Tonificazione</option>
-                    <option value="performance">Performance</option>
+                  <label className="block text-xs font-medium mb-1.5" style={{ color:"rgba(245,240,232,0.6)" }}>Livello padel</label>
+                  <select value={form.livello} onChange={e => setForm(f => ({...f,livello:e.target.value as Livello}))} className="w-full px-3 py-2.5 rounded-xl text-sm outline-none" style={{ background:"rgba(26,26,26,1)", border:"1px solid rgba(201,224,0,0.2)", color:"var(--ivory)" }}>
+                    <option value="principiante">Principiante</option><option value="intermedio">Intermedio</option><option value="avanzato">Avanzato</option><option value="agonista">Agonista</option>
                   </select>
                 </div>
                 <div>
-                  <label className="block text-xs font-medium mb-1.5" style={{ color: "rgba(245,240,232,0.6)" }}>Livello</label>
-                  <select value={form.level} onChange={(e) => setForm({ ...form, level: e.target.value })}
-                    className="w-full px-3 py-2.5 rounded-xl text-sm outline-none"
-                    style={{ background: "rgba(26,26,26,1)", border: "1px solid rgba(255,107,43,0.2)", color: "var(--ivory)" }}>
-                    <option value="principiante">Principiante</option>
-                    <option value="intermedio">Intermedio</option>
-                    <option value="avanzato">Avanzato</option>
-                  </select>
-                </div>
-                <div>
-                  <label className="block text-xs font-medium mb-1.5" style={{ color: "rgba(245,240,232,0.6)" }}>Stato</label>
-                  <select value={form.status} onChange={(e) => setForm({ ...form, status: e.target.value })}
-                    className="w-full px-3 py-2.5 rounded-xl text-sm outline-none"
-                    style={{ background: "rgba(26,26,26,1)", border: "1px solid rgba(255,107,43,0.2)", color: "var(--ivory)" }}>
-                    <option value="attivo">Attivo</option>
-                    <option value="in_pausa">In pausa</option>
-                    <option value="inattivo">Inattivo</option>
+                  <label className="block text-xs font-medium mb-1.5" style={{ color:"rgba(245,240,232,0.6)" }}>Abbonamento</label>
+                  <select value={form.abbonamento} onChange={e => setForm(f => ({...f,abbonamento:e.target.value as Abbonamento}))} className="w-full px-3 py-2.5 rounded-xl text-sm outline-none" style={{ background:"rgba(26,26,26,1)", border:"1px solid rgba(201,224,0,0.2)", color:"var(--ivory)" }}>
+                    <option value="nessuno">Nessuno</option><option value="attivo">Attivo</option><option value="scaduto">Scaduto</option>
                   </select>
                 </div>
               </div>
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-xs font-medium mb-1.5" style={{ color:"rgba(245,240,232,0.6)" }}>Partite/mese</label>
+                  <input type="number" min="0" value={form.partiteMese} onChange={e => setForm(f => ({...f,partiteMese:e.target.value}))} className="w-full px-3 py-2.5 rounded-xl text-sm outline-none" style={{ background:"rgba(255,255,255,0.05)", border:"1px solid rgba(201,224,0,0.2)", color:"var(--ivory)" }} />
+                </div>
+                <div>
+                  <label className="block text-xs font-medium mb-1.5" style={{ color:"rgba(245,240,232,0.6)" }}>Lezioni/mese</label>
+                  <input type="number" min="0" value={form.lezioniMese} onChange={e => setForm(f => ({...f,lezioniMese:e.target.value}))} className="w-full px-3 py-2.5 rounded-xl text-sm outline-none" style={{ background:"rgba(255,255,255,0.05)", border:"1px solid rgba(201,224,0,0.2)", color:"var(--ivory)" }} />
+                </div>
+              </div>
+              <div>
+                <label className="block text-xs font-medium mb-1.5" style={{ color:"rgba(245,240,232,0.6)" }}>Note</label>
+                <textarea value={form.note} onChange={e => setForm(f => ({...f,note:e.target.value}))} rows={2} className="w-full px-3 py-2.5 rounded-xl text-sm outline-none resize-none" style={{ background:"rgba(255,255,255,0.05)", border:"1px solid rgba(201,224,0,0.2)", color:"var(--ivory)" }} />
+              </div>
             </div>
-
             <div className="flex gap-3 mt-6">
-              <button onClick={() => setShowModal(false)}
-                className="flex-1 py-2.5 rounded-xl text-sm transition-all hover:bg-white/5"
-                style={{ border: "1px solid rgba(255,255,255,0.1)", color: "rgba(245,240,232,0.6)" }}>
-                Annulla
-              </button>
-              <button onClick={handleSave} disabled={saving || !form.name.trim()}
-                className="flex-1 accent-btn py-2.5 rounded-xl text-sm flex items-center justify-center gap-2">
-                {saving ? <Loader2 size={14} className="animate-spin" /> : <Plus size={14} />}
-                {saving ? "Salvataggio…" : "Aggiungi cliente"}
+              <button onClick={() => setShowModal(false)} className="flex-1 py-2.5 rounded-xl text-sm" style={{ border:"1px solid rgba(255,255,255,0.1)", color:"rgba(245,240,232,0.6)" }}>Annulla</button>
+              <button onClick={handleSave} disabled={saving||!form.name.trim()} className="flex-1 accent-btn py-2.5 rounded-xl text-sm flex items-center justify-center gap-2">
+                {saving ? <Loader2 size={14} className="animate-spin"/> : <Plus size={14}/>}
+                {saving ? "Salvataggio..." : "Aggiungi allievo"}
               </button>
             </div>
           </div>
@@ -392,9 +176,5 @@ function ClientiPageInner() {
 }
 
 export default function ClientiPage() {
-  return (
-    <Suspense>
-      <ClientiPageInner />
-    </Suspense>
-  );
+  return <Suspense><ClientiInner /></Suspense>;
 }
