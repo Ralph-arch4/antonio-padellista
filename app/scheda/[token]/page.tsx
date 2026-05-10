@@ -222,7 +222,7 @@ export default function PublicSchedaPage() {
               </p>
             </div>
           </div>
-          <span className="text-xs font-semibold accent-text">TrainerPro</span>
+          <span className="text-xs font-semibold accent-text">Antonio Padellista</span>
         </div>
       </div>
 
@@ -446,7 +446,7 @@ export default function PublicSchedaPage() {
 
       <div className="text-center pb-8 pt-2">
         <p className="text-xs" style={{ color: "rgba(245,240,232,0.2)" }}>
-          Powered by <span className="accent-text font-semibold">TrainerPro</span>
+          Powered by <span className="accent-text font-semibold">Antonio Padellista</span>
         </p>
       </div>
     </div>

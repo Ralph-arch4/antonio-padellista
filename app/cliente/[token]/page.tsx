@@ -279,7 +279,7 @@ function ProgramCard({ planName, trainerName, daysPerWeek, totalWeeks, shareToke
               style={{ background: "rgba(229,50,50,0.18)", border: "1px solid rgba(229,50,50,0.32)" }}>
               <span className="text-xs font-black" style={{ color: "var(--accent)", lineHeight: 1 }}>TP</span>
             </div>
-            <span className="text-xs font-bold tracking-[0.14em] uppercase" style={{ color: "rgba(245,240,232,0.3)" }}>TrainerPro</span>
+            <span className="text-xs font-bold tracking-[0.14em] uppercase" style={{ color: "rgba(245,240,232,0.3)" }}>Antonio Padellista</span>
           </div>
           <span className="text-xs px-2.5 py-1 rounded-full font-bold uppercase tracking-wider"
             style={{ background: "rgba(229,50,50,0.1)", border: "1px solid rgba(229,50,50,0.22)", color: "rgba(229,50,50,0.75)" }}>
@@ -1069,7 +1069,7 @@ export default function ClientPortalPage() {
       {/* ── Footer ───────────────────────────────────────────────────────────── */}
       <div className="text-center py-8">
         <p className="text-xs" style={{ color: "rgba(245,240,232,0.18)" }}>
-          Powered by <span className="accent-text font-semibold">TrainerPro</span>
+          Powered by <span className="accent-text font-semibold">Antonio Padellista</span>
         </p>
       </div>
     </div>

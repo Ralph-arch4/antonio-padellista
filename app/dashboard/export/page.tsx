@@ -132,7 +132,7 @@ export default function ExportPage() {
           <div className="card-luxury rounded-2xl p-5 overflow-auto" style={{ maxHeight: "70vh" }}>
             <p className="text-xs font-semibold mb-4" style={{ color: "rgba(245,240,232,0.4)" }}>ANTEPRIMA</p>
             {hydrated && client
-              ? <PrintPreview client={client} sections={sections} trainerName={user?.name ?? "TrainerPro"} />
+              ? <PrintPreview client={client} sections={sections} trainerName={user?.name ?? "Antonio Padellista"} />
               : (
                 <div className="flex flex-col items-center justify-center py-16" style={{ color: "rgba(245,240,232,0.25)" }}>
                   <FileDown size={40} className="mb-3" style={{ color: "rgba(255,107,43,0.15)" }} />
@@ -147,7 +147,7 @@ export default function ExportPage() {
       {/* Print layout */}
       {client && (
         <div className="hidden print:block p-8" style={{ background: "white", color: "#111" }}>
-          <PrintPreview client={client} sections={sections} trainerName={user?.name ?? "TrainerPro"} forPrint />
+          <PrintPreview client={client} sections={sections} trainerName={user?.name ?? "Antonio Padellista"} forPrint />
         </div>
       )}
     </>
@@ -170,7 +170,7 @@ function PrintPreview({ client, sections, trainerName, forPrint = false }: {
       {/* Header */}
       <div className="flex items-start justify-between mb-6 pb-4" style={{ borderBottom: `2px solid ${forPrint ? "#FF6B2B" : "var(--accent)"}` }}>
         <div>
-          <h1 className="text-2xl font-bold" style={{ color: forPrint ? "#FF6B2B" : "var(--accent)" }}>TrainerPro</h1>
+          <h1 className="text-2xl font-bold" style={{ color: forPrint ? "#FF6B2B" : "var(--accent)" }}>Antonio Padellista</h1>
           <p style={{ color: mutedColor }}>Trainer: {trainerName}</p>
         </div>
         <div className="text-right">
@@ -380,7 +380,7 @@ function PrintPreview({ client, sections, trainerName, forPrint = false }: {
 
       {/* Footer */}
       <div className="pt-4 text-center text-xs" style={{ borderTop: `1px solid ${borderColor}`, color: mutedColor }}>
-        Generato da TrainerPro · {new Date().toLocaleDateString("it-IT")}
+        Generato da Antonio Padellista · {new Date().toLocaleDateString("it-IT")}
       </div>
     </div>
   );

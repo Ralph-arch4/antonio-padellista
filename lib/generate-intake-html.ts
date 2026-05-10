@@ -6,7 +6,7 @@ export function generateIntakeHtml(token: string, label: string): string {
 <head>
 <meta charset="UTF-8"/>
 <meta name="viewport" content="width=device-width,initial-scale=1.0"/>
-<title>Questionario Allenamento – TrainerPro</title>
+<title>Questionario Allenamento – Antonio Padellista</title>
 <style>
 *{box-sizing:border-box;margin:0;padding:0}
 body{background:#0A0A0A;color:#F5F0E8;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;min-height:100vh}
@@ -50,7 +50,7 @@ input::placeholder,textarea::placeholder{color:rgba(245,240,232,.25)}
 <body>
 <div class="hdr">
   <div class="logo">💪</div>
-  <span class="logo-txt">TrainerPro</span>
+  <span class="logo-txt">Antonio Padellista</span>
   <span class="badge">Questionario programmazione</span>
 </div>
 
